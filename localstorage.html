@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Enhanced Todo List</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    button {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 4px;
+      background-color: #007bff;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 10px;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 80%;
+      word-break: break-word;
+    }
+
+    .task-text.completed {
+      text-decoration: line-through;
+      color: #888;
+    }
+
+    .delete-btn {
+      background-color: #dc3545;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Enhanced Todo List</h1>
+
+  <div class="container">
+    <!-- Row for adding tasks -->
+    <div class="row">
+      <input type="text" id="taskInput" placeholder="Enter a new task..." />
+      <button id="addBtn">Add</button>
+    </div>
+
+    <!-- Row for searching tasks -->
+    <div class="row">
+      <input type="text" id="searchInput" placeholder="Search tasks..." />
+    </div>
+
+    <!-- List of tasks -->
+    <ul id="taskList"></ul>
+  </div>
+
+  <script>
+    // Key used in localStorage
+    const STORAGE_KEY = "enhanced_todo_tasks";
+
+    // DOM elements
+    const taskInput = document.getElementById("taskInput");
+    const addBtn = document.getElementById("addBtn");
+    const searchInput = document.getElementById("searchInput");
+    const taskList = document.getElementById("taskList");
+
+    // Array of task objects: { id, text, completed }
+    let tasks = [];
+
+    // Load tasks from localStorage when page loads
+    window.addEventListener("DOMContentLoaded", () => {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        tasks = JSON.parse(saved);
+      }
+      renderTasks(); // Initial render
+    });
+
+    // Save current tasks array to localStorage
+    function saveTasks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    // Render tasks (optionally filtered by search text)
+    function renderTasks() {
+      const searchText = searchInput.value.trim().toLowerCase();
+      taskList.innerHTML = "";
+
+      // Filter based on search text
+      const filteredTasks = tasks.filter(task =>
+        task.text.toLowerCase().includes(searchText)
+      );
+
+      // Create list items
+      filteredTasks.forEach(task => {
+        const li = document.createElement("li");
+
+        const leftDiv = document.createElement("div");
+        leftDiv.className = "task-left";
+
+        // Checkbox to mark completed
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.completed;
+
+        // Task text
+        const span = document.createElement("span");
+        span.className = "task-text";
+        span.textContent = task.text;
+
+        // Add visual style if completed
+        if (task.completed) {
+          span.classList.add("completed");
+        }
+
+        leftDiv.appendChild(checkbox);
+        leftDiv.appendChild(span);
+
+        // Delete button
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+        deleteBtn.className = "delete-btn";
+
+        // Toggle completion on checkbox change
+        checkbox.addEventListener("change", () => {
+          task.completed = checkbox.checked;
+          saveTasks();
+          renderTasks();
+        });
+
+        // Delete task on button click
+        deleteBtn.addEventListener("click", () => {
+          tasks = tasks.filter(t => t.id !== task.id);
+          saveTasks();
+          renderTasks();
+        });
+
+        li.appendChild(leftDiv);
+        li.appendChild(deleteBtn);
+        taskList.appendChild(li);
+      });
+    }
+
+    // Add new task
+    addBtn.addEventListener("click", () => {
+      const text = taskInput.value.trim();
+      if (text === "") {
+        alert("Task cannot be empty!");
+        return;
+      }
+
+      const newTask = {
+        id: Date.now(),    // unique ID
+        text: text,        // task text
+        completed: false   // completion status
+      };
+
+      tasks.push(newTask);
+      saveTasks();
+      taskInput.value = "";
+      renderTasks();
+    });
+
+    // Allow pressing Enter to add task
+    taskInput.addEventListener("keyup", (e) => {
+      if (e.key === "Enter") {
+        addBtn.click();
+      }
+    });
+
+    // Re-render tasks on every search input change (live search)
+    searchInput.addEventListener("input", () => {
+      renderTasks();
+    });
+  </script>
+
+</body>
+</html>
